@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sodería — Ventas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: #e2ded8;
+    --text: #1a1714;
+    --muted: #7a746c;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --red: #dc2626;
+    --red-soft: #fee2e2;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .shell { display: flex; flex-direction: column; min-height: 100vh; max-width: 480px; margin: 0 auto; background: var(--bg); }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 16px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+  .topbar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar-today { margin-left: auto; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .tab { flex: 1; padding: 10px; font-size: 13px; font-weight: 500; font-family: inherit; border: none; background: transparent; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .content { padding: 12px 16px 100px; }
+
+  /* METRICS */
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; }
+  .metric .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 4px; }
+  .metric .value { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; font-family: var(--mono); }
+  .metric .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* NUEVA VENTA FORM */
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; margin-bottom: 12px; }
+  .form-card-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; letter-spacing: -0.2px; }
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+  .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; font-family: inherit; background: var(--surface2); color: var(--text); outline: none; transition: border 0.15s; }
+  .form-input:focus { border-color: var(--accent); background: var(--surface); }
+  select.form-input { cursor: pointer; }
+
+  /* LÍNEAS DE VENTA */
+  .lineas { margin-bottom: 12px; }
+  .linea { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; background: var(--surface2); border-radius: var(--radius); padding: 8px 10px; }
+  .linea select { flex: 2; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; background: var(--surface); color: var(--text); outline: none; }
+  .linea input[type=number] { flex: 1; font-size: 13px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-family: var(--mono); background: var(--surface); color: var(--text); outline: none; width: 60px; }
+  .linea .linea-total { flex-shrink: 0; font-size: 13px; font-weight: 600; font-family: var(--mono); min-width: 64px; text-align: right; color: var(--text); }
+  .btn-rm { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; padding: 0 2px; flex-shrink: 0; }
+  .btn-add-linea { width: 100%; padding: 8px; border: 1px dashed var(--border); border-radius: var(--radius); background: transparent; font-size: 13px; font-family: inherit; color: var(--accent); cursor: pointer; font-weight: 500; transition: background 0.15s; }
+  .btn-add-linea:hover { background: var(--accent-soft); }
+
+  /* TOTAL */
+  .total-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); margin-top: 4px; }
+  .total-label { font-size: 14px; font-weight: 600; }
+  .total-value { font-size: 22px; font-weight: 700; font-family: var(--mono); letter-spacing: -0.5px; color: var(--accent); }
+
+  .pago-options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+  .pago-btn { padding: 8px 4px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); font-size: 12px; font-weight: 500; font-family: inherit; cursor: pointer; color: var(--muted); text-align: center; transition: all 0.15s; }
+  .pago-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  .btn-registrar { width: 100%; padding: 13px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; transition: opacity 0.15s; letter-spacing: -0.2px; }
+  .btn-registrar:active { opacity: 0.85; }
+
+  /* HISTORIAL */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .section-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-family: var(--mono); }
+
+  .venta-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px 14px; margin-bottom: 8px; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .venta-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .venta-cliente { font-size: 14px; font-weight: 600; }
+  .venta-hora { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .venta-detalle { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .venta-bottom { display: flex; justify-content: space-between; align-items: center; }
+  .venta-total { font-size: 16px; font-weight: 700; font-family: var(--mono); }
+  .tag { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 99px; font-family: var(--mono); }
+  .tag-green { background: var(--green-soft); color: var(--green); }
+  .tag-blue { background: var(--accent-soft); color: var(--accent); }
+  .tag-amber { background: var(--amber-soft); color: var(--amber); }
+  .tag-red { background: var(--red-soft); color: var(--red); }
+
+  /* FILTRO FECHA */
+  .date-filter { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; }
+  .date-filter::-webkit-scrollbar { display: none; }
+  .date-btn { padding: 5px 12px; border: 1px solid var(--border); border-radius: 99px; font-size: 12px; font-weight: 500; font-family: inherit; cursor: pointer; color: var(--muted); background: var(--surface); white-space: nowrap; transition: all 0.15s; }
+  .date-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  /* OVERLAY / MODAL */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; align-items: flex-end; justify-content: center; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px; padding: 20px 20px 36px; animation: slideUp 0.25s ease; max-height: 85vh; overflow-y: auto; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 18px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 500; z-index: 100; transition: transform 0.3s ease; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+  .btn-cancel { width: 100%; padding: 11px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; font-family: inherit; cursor: pointer; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="topbar">
+    <span style="font-size:22px">🧾</span>
+    <h1>Ventas</h1>
+    <span class="topbar-today" id="fecha-hoy"></span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('nueva',this)">+ Nueva venta</button>
+    <button class="tab" onclick="setTab('historial',this)">Historial</button>
+  </div>
+
+  <div class="content">
+
+    <!-- TAB NUEVA VENTA -->
+    <div id="tab-nueva">
+      <!-- Métricas del día -->
+      <div class="metrics">
+        <div class="metric">
+          <div class="label">Total hoy</div>
+          <div class="value" id="m-total">$0</div>
+          <div class="sub" id="m-pedidos">0 pedidos</div>
+        </div>
+        <div class="metric">
+          <div class="label">Cobrado</div>
+          <div class="value" id="m-cobrado" style="color:var(--green)">$0</div>
+          <div class="sub" id="m-fiado">$0 en cuenta</div>
+        </div>
+      </div>
+
+      <!-- FORMULARIO -->
+      <div class="form-card">
+        <div class="form-card-title">Registrar pedido</div>
+
+        <div class="form-group">
+          <label class="form-label">Cliente</label>
+          <select class="form-input" id="sel-cliente" onchange="onClienteChange()">
+            <option value="">— Seleccionar cliente —</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Productos</label>
+          <div class="lineas" id="lineas-container"></div>
+          <button class="btn-add-linea" onclick="addLinea()">+ Agregar producto</button>
+        </div>
+
+        <div class="total-row">
+          <span class="total-label">Total</span>
+          <span class="total-value" id="total-display">$0</span>
+        </div>
+
+        <div class="form-group" style="margin-top:12px">
+          <label class="form-label">Forma de pago</label>
+          <div class="pago-options">
+            <button class="pago-btn active" onclick="setPago('efectivo',this)">💵 Efectivo</button>
+            <button class="pago-btn" onclick="setPago('transferencia',this)">📲 Transfer.</button>
+            <button class="pago-btn" onclick="setPago('cuenta',this)">📋 Cuenta</button>
+          </div>
+        </div>
+
+        <div class="form-group" id="grupo-parcial" style="display:none">
+          <label class="form-label">Monto abonado ahora ($)</label>
+          <input class="form-input" id="monto-parcial" type="number" min="0" placeholder="0" oninput="recalc()" />
+        </div>
+
+        <button class="btn-registrar" onclick="registrarVenta()">Registrar venta ✓</button>
+      </div>
+    </div>
+
+    <!-- TAB HISTORIAL -->
+    <div id="tab-historial" style="display:none">
+      <div class="date-filter">
+        <button class="date-btn active" onclick="setDateFilter('hoy',this)">Hoy</button>
+        <button class="date-btn" onclick="setDateFilter('semana',this)">Esta semana</button>
+        <button class="date-btn" onclick="setDateFilter('mes',this)">Este mes</button>
+        <button class="date-btn" onclick="setDateFilter('todo',this)">Todo</button>
+      </div>
+      <div class="metrics" style="margin-bottom:14px">
+        <div class="metric">
+          <div class="label">Facturado</div>
+          <div class="value" id="h-total">$0</div>
+          <div class="sub" id="h-cant">0 ventas</div>
+        </div>
+        <div class="metric">
+          <div class="label">Cobrado</div>
+          <div class="value" id="h-cobrado" style="color:var(--green)">$0</div>
+          <div class="sub" id="h-fiado" style="color:var(--red)">$0 pendiente</div>
+        </div>
+      </div>
+      <div class="section-header">
+        <span class="section-title">Movimientos</span>
+      </div>
+      <div id="historial-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL CONFIRMACIÓN -->
+<div class="overlay" id="modal-confirm" onclick="closeOnOverlay(event,'modal-confirm')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="confirm-content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── PRODUCTOS ─────────────────────────────────────────────────────────
+const PRODUCTOS = [
+  { id:'b20', nombre:'Bidón 20L', precio:2600 },
+  { id:'b12', nombre:'Bidón 12L', precio:1800 },
+  { id:'g10', nombre:'Garrafa 10kg', precio:4200 },
+  { id:'g5',  nombre:'Garrafa 5kg',  precio:2100 },
+  { id:'sal', nombre:'Sal mineral 2kg', precio:850 },
+];
+
+// ── ESTADO ────────────────────────────────────────────────────────────
+let clientes = JSON.parse(localStorage.getItem('soderia_clientes') || '[]');
+let ventas   = JSON.parse(localStorage.getItem('soderia_ventas')   || '[]');
+let lineas   = [];
+let pagoActual = 'efectivo';
+let dateFilter = 'hoy';
+let activeTab  = 'nueva';
+
+function saveVentas() { localStorage.setItem('soderia_ventas', JSON.stringify(ventas)); }
+function saveClientes() { localStorage.setItem('soderia_clientes', JSON.stringify(clientes)); }
+
+// ── FECHA ─────────────────────────────────────────────────────────────
+function hoyStr() {
+  return new Date().toLocaleDateString('es-AR', { weekday:'short', day:'numeric', month:'short' });
+}
+function fechaISO(d) { return d.toISOString().slice(0,10); }
+function hoyISO() { return fechaISO(new Date()); }
+
+// ── INIT ──────────────────────────────────────────────────────────────
+document.getElementById('fecha-hoy').textContent = hoyStr();
+populateClientes();
+addLinea();
+updateMetrics();
+
+function populateClientes() {
+  clientes = JSON.parse(localStorage.getItem('soderia_clientes') || '[]');
+  const sel = document.getElementById('sel-cliente');
+  sel.innerHTML = '<option value="">— Seleccionar cliente —</option>';
+  clientes.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.nombre + (c.deuda > 0 ? ` (debe $${c.deuda.toLocaleString('es-AR')})` : '');
+    sel.appendChild(opt);
+  });
+}
+
+// ── TABS ──────────────────────────────────────────────────────────────
+function setTab(tab, btn) {
+  activeTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-nueva').style.display     = tab === 'nueva'     ? '' : 'none';
+  document.getElementById('tab-historial').style.display = tab === 'historial' ? '' : 'none';
+  if (tab === 'historial') renderHistorial();
+}
+
+// ── LINEAS ────────────────────────────────────────────────────────────
+function addLinea() {
+  const id = Date.now();
+  lineas.push({ id, prodId: PRODUCTOS[0].id, qty: 1 });
+  renderLineas();
+}
+
+function removeLinea(id) {
+  lineas = lineas.filter(l => l.id !== id);
+  renderLineas();
+}
+
+function renderLineas() {
+  const container = document.getElementById('lineas-container');
+  container.innerHTML = '';
+  lineas.forEach(l => {
+    const prod = PRODUCTOS.find(p => p.id === l.prodId) || PRODUCTOS[0];
+    const subtotal = prod.precio * l.qty;
+    const div = document.createElement('div');
+    div.className = 'linea';
+    div.innerHTML = `
+      <select onchange="setLineaProd(${l.id}, this.value)">
+        ${PRODUCTOS.map(p => `<option value="${p.id}" ${p.id===l.prodId?'selected':''}>${p.nombre} — $${p.precio.toLocaleString('es-AR')}</option>`).join('')}
+      </select>
+      <input type="number" min="1" value="${l.qty}" onchange="setLineaQty(${l.id}, this.value)" />
+      <span class="linea-total">$${subtotal.toLocaleString('es-AR')}</span>
+      <button class="btn-rm" onclick="removeLinea(${l.id})">×</button>
+    `;
+    container.appendChild(div);
+  });
+  recalc();
+}
+
+function setLineaProd(id, val) {
+  const l = lineas.find(x => x.id === id);
+  if (l) { l.prodId = val; renderLineas(); }
+}
+function setLineaQty(id, val) {
+  const l = lineas.find(x => x.id === id);
+  if (l) { l.qty = Math.max(1, Number(val)); renderLineas(); }
+}
+
+function calcTotal() {
+  return lineas.reduce((sum, l) => {
+    const p = PRODUCTOS.find(x => x.id === l.prodId);
+    return sum + (p ? p.precio * l.qty : 0);
+  }, 0);
+}
+
+function recalc() {
+  const total = calcTotal();
+  document.getElementById('total-display').textContent = '$' + total.toLocaleString('es-AR');
+}
+
+// ── PAGO ──────────────────────────────────────────────────────────────
+function setPago(tipo, btn) {
+  pagoActual = tipo;
+  document.querySelectorAll('.pago-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('grupo-parcial').style.display = tipo === 'cuenta' ? '' : 'none';
+  recalc();
+}
+
+function onClienteChange() {}
+
+// ── REGISTRAR ─────────────────────────────────────────────────────────
+function registrarVenta() {
+  const clienteId = Number(document.getElementById('sel-cliente').value);
+  if (!clienteId) { alert('Seleccioná un cliente'); return; }
+  if (lineas.length === 0) { alert('Agregá al menos un producto'); return; }
+
+  const cliente = clientes.find(c => c.id === clienteId);
+  const total = calcTotal();
+  let abonado = total;
+  let nuevaDeuda = 0;
+
+  if (pagoActual === 'cuenta') {
+    const parcial = Number(document.getElementById('monto-parcial').value) || 0;
+    abonado = Math.min(parcial, total);
+    nuevaDeuda = total - abonado;
+  }
+
+  const detalleLineas = lineas.map(l => {
+    const p = PRODUCTOS.find(x => x.id === l.prodId);
+    return `${l.qty}× ${p.nombre}`;
+  }).join(', ');
+
+  const venta = {
+    id: Date.now(),
+    fecha: hoyISO(),
+    hora: new Date().toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' }),
+    clienteId,
+    clienteNombre: cliente.nombre,
+    lineas: lineas.map(l => ({ ...l })),
+    total,
+    abonado,
+    deuda: nuevaDeuda,
+    pago: pagoActual,
+    detalle: detalleLineas,
+  };
+
+  ventas.unshift(venta);
+  saveVentas();
+
+  // Actualizar deuda del cliente
+  cliente.deuda = (cliente.deuda || 0) + nuevaDeuda;
+  if (!cliente.historial) cliente.historial = [];
+  cliente.historial.push({
+    fecha: new Date().toLocaleDateString('es-AR'),
+    desc: detalleLineas,
+    monto: total,
+    tipo: 'venta'
+  });
+  if (abonado > 0 && pagoActual !== 'cuenta') {
+    // nada extra
+  } else if (pagoActual === 'cuenta' && abonado > 0) {
+    cliente.historial.push({
+      fecha: new Date().toLocaleDateString('es-AR'),
+      desc: 'Pago parcial al registrar',
+      monto: -abonado,
+      tipo: 'cobro'
+    });
+  }
+  saveClientes();
+  updateMetrics();
+
+  showConfirm(venta, cliente);
+}
+
+function showConfirm(v, c) {
+  const pagoLabel = { efectivo:'💵 Efectivo', transferencia:'📲 Transferencia', cuenta:'📋 Cuenta corriente' }[v.pago];
+  document.getElementById('confirm-content').innerHTML = `
+    <div style="text-align:center;margin-bottom:20px">
+      <div style="font-size:40px;margin-bottom:8px">✅</div>
+      <div style="font-size:18px;font-weight:700">Venta registrada</div>
+    </div>
+    <div style="background:var(--surface2);border-radius:var(--radius);padding:14px;margin-bottom:16px">
+      <div style="font-size:15px;font-weight:600;margin-bottom:8px">${c.nombre}</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">${v.detalle}</div>
+      <div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px">
+        <span>Total</span><span style="font-weight:700;font-family:var(--mono)">$${v.total.toLocaleString('es-AR')}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+        <span>Cobrado</span><span style="color:var(--green);font-family:var(--mono)">$${v.abonado.toLocaleString('es-AR')}</span>
+      </div>
+      ${v.deuda > 0 ? `<div style="display:flex;justify-content:space-between;font-size:13px"><span>Queda a deber</span><span style="color:var(--red);font-family:var(--mono)">$${v.deuda.toLocaleString('es-AR')}</span></div>` : ''}
+      <div style="margin-top:8px;font-size:12px;color:var(--muted)">${pagoLabel} · ${v.hora}</div>
+    </div>
+    <button class="btn-registrar" onclick="resetForm()">Nueva venta</button>
+    <button class="btn-cancel" onclick="closeModal('modal-confirm')">Cerrar</button>
+  `;
+  document.getElementById('modal-confirm').classList.add('open');
+}
+
+function resetForm() {
+  closeModal('modal-confirm');
+  document.getElementById('sel-cliente').value = '';
+  lineas = [];
+  addLinea();
+  pagoActual = 'efectivo';
+  document.querySelectorAll('.pago-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+  document.getElementById('grupo-parcial').style.display = 'none';
+  document.getElementById('monto-parcial').value = '';
+  populateClientes();
+  recalc();
+  updateMetrics();
+}
+
+// ── MÉTRICAS DÍA ──────────────────────────────────────────────────────
+function updateMetrics() {
+  const hoy = hoyISO();
+  const hoyVentas = ventas.filter(v => v.fecha === hoy);
+  const total = hoyVentas.reduce((s,v) => s + v.total, 0);
+  const cobrado = hoyVentas.reduce((s,v) => s + v.abonado, 0);
+  const fiado = total - cobrado;
+  document.getElementById('m-total').textContent   = '$' + total.toLocaleString('es-AR');
+  document.getElementById('m-pedidos').textContent = hoyVentas.length + ' pedido' + (hoyVentas.length!==1?'s':'');
+  document.getElementById('m-cobrado').textContent = '$' + cobrado.toLocaleString('es-AR');
+  document.getElementById('m-fiado').textContent   = '$' + fiado.toLocaleString('es-AR') + ' en cuenta';
+}
+
+// ── HISTORIAL ─────────────────────────────────────────────────────────
+function setDateFilter(f, btn) {
+  dateFilter = f;
+  document.querySelectorAll('.date-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderHistorial();
+}
+
+function filterByDate(v) {
+  const d = new Date(v.fecha + 'T00:00:00');
+  const now = new Date();
+  if (dateFilter === 'hoy') return v.fecha === hoyISO();
+  if (dateFilter === 'semana') {
+    const semAgo = new Date(now); semAgo.setDate(now.getDate() - 7);
+    return d >= semAgo;
+  }
+  if (dateFilter === 'mes') {
+    return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+  }
+  return true;
+}
+
+function renderHistorial() {
+  const filtered = ventas.filter(filterByDate);
+  const total   = filtered.reduce((s,v) => s + v.total, 0);
+  const cobrado = filtered.reduce((s,v) => s + v.abonado, 0);
+  const fiado   = total - cobrado;
+
+  document.getElementById('h-total').textContent   = '$' + total.toLocaleString('es-AR');
+  document.getElementById('h-cant').textContent    = filtered.length + ' venta' + (filtered.length!==1?'s':'');
+  document.getElementById('h-cobrado').textContent = '$' + cobrado.toLocaleString('es-AR');
+  document.getElementById('h-fiado').textContent   = '$' + fiado.toLocaleString('es-AR') + ' pendiente';
+
+  const list = document.getElementById('historial-list');
+  if (filtered.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>Sin ventas en este período</p></div>';
+    return;
+  }
+
+  const pagoTag = { efectivo:'tag-green', transferencia:'tag-blue', cuenta:'tag-amber' };
+  const pagoLabel = { efectivo:'Efectivo', transferencia:'Transfer.', cuenta:'Cuenta' };
+
+  list.innerHTML = filtered.map(v => `
+    <div class="venta-card">
+      <div class="venta-top">
+        <div class="venta-cliente">${v.clienteNombre}</div>
+        <div class="venta-hora">${v.hora} · ${v.fecha.split('-').reverse().join('/')}</div>
+      </div>
+      <div class="venta-detalle">${v.detalle}</div>
+      <div class="venta-bottom">
+        <span class="venta-total">$${v.total.toLocaleString('es-AR')}</span>
+        <div style="display:flex;gap:6px;align-items:center">
+          ${v.deuda > 0 ? `<span class="tag tag-red">Debe $${v.deuda.toLocaleString('es-AR')}</span>` : ''}
+          <span class="tag ${pagoTag[v.pago]}">${pagoLabel[v.pago]}</span>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeOnOverlay(e, id) { if (e.target.id === id) closeModal(id); }
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sodería — Stock</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f5f3ef; --surface: #ffffff; --surface2: #f0ede8; --border: #e2ded8;
+    --text: #1a1714; --muted: #7a746c; --accent: #2563eb; --accent-soft: #dbeafe;
+    --green: #16a34a; --green-soft: #dcfce7; --red: #dc2626; --red-soft: #fee2e2;
+    --amber: #d97706; --amber-soft: #fef3c7;
+    --radius: 10px; --radius-lg: 16px; --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  .shell { max-width: 480px; margin: 0 auto; background: var(--bg); min-height: 100vh; display: flex; flex-direction: column; }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 16px 12px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+  .topbar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar-sub { margin-left: auto; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+  .tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .tab { flex: 1; padding: 10px; font-size: 13px; font-weight: 500; font-family: inherit; border: none; background: transparent; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  .content { padding: 12px 16px 100px; flex: 1; }
+
+  /* ALERTAS */
+  .alert { border-radius: var(--radius); padding: 10px 14px; margin-bottom: 10px; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  .alert-amber { background: var(--amber-soft); color: #92400e; border: 1px solid #fcd34d; }
+  .alert-red { background: var(--red-soft); color: #991b1b; border: 1px solid #fca5a5; }
+
+  /* PRODUCT CARD */
+  .prod-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 10px; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:none; } }
+
+  .prod-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .prod-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .prod-info { flex: 1; }
+  .prod-name { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; }
+  .prod-price { font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
+  .prod-status { flex-shrink: 0; }
+
+  .tag { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 99px; font-family: var(--mono); }
+  .tag-green { background: var(--green-soft); color: var(--green); }
+  .tag-amber { background: var(--amber-soft); color: var(--amber); }
+  .tag-red { background: var(--red-soft); color: var(--red); }
+  .tag-blue { background: var(--accent-soft); color: var(--accent); }
+
+  /* BARRA DE STOCK */
+  .stock-nums { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .stock-current { font-size: 26px; font-weight: 700; font-family: var(--mono); letter-spacing: -1px; }
+  .stock-max { font-size: 13px; color: var(--muted); font-family: var(--mono); }
+  .bar-wrap { background: var(--surface2); border-radius: 99px; height: 8px; overflow: hidden; margin-bottom: 12px; }
+  .bar { height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+
+  /* CONTROLES */
+  .stock-controls { display: flex; gap: 8px; align-items: center; }
+  .qty-input { flex: 1; display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
+  .qty-btn { width: 36px; height: 36px; border: none; background: transparent; font-size: 20px; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center; transition: background 0.1s; }
+  .qty-btn:hover { background: var(--border); }
+  .qty-num { flex: 1; text-align: center; font-size: 15px; font-weight: 600; font-family: var(--mono); border: none; background: transparent; color: var(--text); width: 40px; }
+  .btn-ingreso { padding: 8px 14px; background: var(--green); color: white; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; transition: opacity 0.15s; white-space: nowrap; }
+  .btn-egreso { padding: 8px 14px; background: transparent; color: var(--red); border: 1px solid var(--red); border-radius: var(--radius); font-size: 13px; font-weight: 600; font-family: inherit; cursor: pointer; transition: opacity 0.15s; white-space: nowrap; }
+  .btn-ingreso:active, .btn-egreso:active { opacity: 0.8; }
+
+  /* MOVIMIENTOS */
+  .mov-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .mov-item:last-child { border-bottom: none; }
+  .mov-desc { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .mov-plus { color: var(--green); font-weight: 700; font-family: var(--mono); }
+  .mov-minus { color: var(--red); font-weight: 700; font-family: var(--mono); }
+
+  /* FORM NUEVO PRODUCTO */
+  .form-group { margin-bottom: 12px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+  .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; font-family: inherit; background: var(--surface2); color: var(--text); outline: none; transition: border 0.15s; }
+  .form-input:focus { border-color: var(--accent); background: var(--surface); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-save { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: var(--radius); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .btn-cancel { width: 100%; padding: 11px; background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; font-family: inherit; cursor: pointer; margin-top: 8px; }
+  .icon-grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 6px; margin-top: 6px; }
+  .icon-opt { font-size: 22px; padding: 6px; border-radius: 8px; cursor: pointer; text-align: center; border: 1.5px solid transparent; transition: all 0.1s; }
+  .icon-opt.sel { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* OVERLAY */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 50; align-items: flex-end; justify-content: center; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 20px 20px 0 0; width: 100%; max-width: 480px; padding: 20px 20px 36px; animation: slideUp 0.25s ease; max-height: 88vh; overflow-y: auto; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 99px; margin: 0 auto 18px; }
+  .modal-title { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
+
+  /* HISTORIAL TAB */
+  .section-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-family: var(--mono); margin-bottom: 10px; }
+  .hist-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; margin-bottom: 8px; }
+  .hist-top { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .hist-prod { font-size: 13px; font-weight: 600; }
+  .hist-fecha { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .hist-motivo { font-size: 12px; color: var(--muted); }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-size: 13px; font-weight: 500; z-index: 100; transition: transform 0.3s ease; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+
+  .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+  .metric { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; }
+  .metric .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 4px; }
+  .metric .value { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; font-family: var(--mono); }
+  .metric .sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <span style="font-size:22px">📦</span>
+    <h1>Stock</h1>
+    <span class="topbar-sub" id="alerta-count"></span>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="setTab('inventario',this)">Inventario</button>
+    <button class="tab" onclick="setTab('historial',this)">Movimientos</button>
+  </div>
+  <div class="content">
+
+    <!-- INVENTARIO -->
+    <div id="tab-inventario">
+      <div id="alertas-zona"></div>
+      <div id="prod-list"></div>
+      <button class="btn-save" style="margin-top:4px" onclick="openNuevoProd()">+ Nuevo producto</button>
+    </div>
+
+    <!-- HISTORIAL -->
+    <div id="tab-historial" style="display:none">
+      <div class="metrics">
+        <div class="metric"><div class="label">Ingresos hoy</div><div class="value" id="h-ing" style="color:var(--green)">0</div><div class="sub">unidades</div></div>
+        <div class="metric"><div class="label">Egresos hoy</div><div class="value" id="h-eg" style="color:var(--red)">0</div><div class="sub">unidades</div></div>
+      </div>
+      <div class="section-title">Últimos movimientos</div>
+      <div id="hist-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL NUEVO PRODUCTO -->
+<div class="overlay" id="modal-nuevo" onclick="closeOnOverlay(event,'modal-nuevo')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="nuevo-title">Nuevo producto</div>
+    <div class="form-group">
+      <label class="form-label">Nombre</label>
+      <input class="form-input" id="f-nombre" placeholder="Ej: Bidón 20L" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Precio venta ($)</label>
+        <input class="form-input" id="f-precio" type="number" min="0" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Costo ($)</label>
+        <input class="form-input" id="f-costo" type="number" min="0" placeholder="0" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Stock actual</label>
+        <input class="form-input" id="f-stock" type="number" min="0" value="0" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Stock mínimo</label>
+        <input class="form-input" id="f-min" type="number" min="0" value="10" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ícono</label>
+      <div class="icon-grid" id="icon-grid"></div>
+    </div>
+    <button class="btn-save" onclick="guardarProducto()">Guardar producto</button>
+    <button class="btn-cancel" onclick="closeModal('modal-nuevo')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL MOVIMIENTO -->
+<div class="overlay" id="modal-mov" onclick="closeOnOverlay(event,'modal-mov')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="mov-content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ICONOS = ['💧','🫙','🔵','⚪','🟡','🧂','🛢️','📦','🧊','🫗','🍶','🥤'];
+let iconoSel = ICONOS[0];
+let editProdId = null;
+
+// ── DATOS ─────────────────────────────────────────────────────────────
+let productos = JSON.parse(localStorage.getItem('soderia_stock') || 'null') || [
+  { id:1, nombre:'Bidón 20L',       precio:2600, costo:1400, stock:84, min:20, icono:'💧', movs:[] },
+  { id:2, nombre:'Bidón 12L',       precio:1800, costo:950,  stock:52, min:15, icono:'🔵', movs:[] },
+  { id:3, nombre:'Garrafa 10kg',    precio:4200, costo:2800, stock:12, min:20, icono:'🛢️', movs:[] },
+  { id:4, nombre:'Garrafa 5kg',     precio:2100, costo:1200, stock:6,  min:15, icono:'🫙', movs:[] },
+  { id:5, nombre:'Sal mineral 2kg', precio:850,  costo:400,  stock:30, min:10, icono:'🧂', movs:[] },
+];
+let nextProdId = Math.max(...productos.map(p=>p.id)) + 1;
+let movQty = {}; // qty por producto en UI
+
+function saveStock() { localStorage.setItem('soderia_stock', JSON.stringify(productos)); }
+
+// ── TABS ──────────────────────────────────────────────────────────────
+function setTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-inventario').style.display = tab==='inventario' ? '' : 'none';
+  document.getElementById('tab-historial').style.display  = tab==='historial'  ? '' : 'none';
+  if (tab==='historial') renderHistorial();
+}
+
+// ── RENDER INVENTARIO ─────────────────────────────────────────────────
+function statusTag(p) {
+  if (p.stock === 0)       return '<span class="tag tag-red">Sin stock</span>';
+  if (p.stock <= p.min)    return '<span class="tag tag-amber">Stock bajo</span>';
+  return '<span class="tag tag-green">OK</span>';
+}
+function barColor(p) {
+  const pct = p.min > 0 ? p.stock / (p.min * 3) : 1;
+  if (p.stock === 0)    return 'var(--red)';
+  if (p.stock <= p.min) return 'var(--amber)';
+  return 'var(--green)';
+}
+function barPct(p) {
+  const max = Math.max(p.stock, p.min * 3);
+  return Math.min(100, Math.round(p.stock / max * 100));
+}
+
+function renderInventario() {
+  // alertas
+  const bajos = productos.filter(p => p.stock <= p.min && p.stock > 0);
+  const sinStock = productos.filter(p => p.stock === 0);
+  let alertHtml = '';
+  sinStock.forEach(p => alertHtml += `<div class="alert alert-red">🚫 Sin stock: <strong>${p.nombre}</strong></div>`);
+  bajos.forEach(p => alertHtml += `<div class="alert alert-amber">⚠️ Stock bajo: <strong>${p.nombre}</strong> (${p.stock} unid.)</div>`);
+  document.getElementById('alertas-zona').innerHTML = alertHtml;
+
+  const alertCount = bajos.length + sinStock.length;
+  document.getElementById('alerta-count').textContent = alertCount > 0 ? `⚠️ ${alertCount} alerta${alertCount>1?'s':''}` : '';
+
+  const list = document.getElementById('prod-list');
+  list.innerHTML = productos.map(p => {
+    const qty = movQty[p.id] || 1;
+    return `
+    <div class="prod-card">
+      <div class="prod-top">
+        <div class="prod-icon" style="background:var(--surface2)">${p.icono}</div>
+        <div class="prod-info">
+          <div class="prod-name">${p.nombre}</div>
+          <div class="prod-price">Venta $${p.precio.toLocaleString('es-AR')} · Costo $${p.costo.toLocaleString('es-AR')}</div>
+        </div>
+        <div class="prod-status">${statusTag(p)}</div>
+      </div>
+
+      <div class="stock-nums">
+        <span class="stock-current">${p.stock}</span>
+        <span class="stock-max">mín ${p.min} · máx ${p.min*3}</span>
+      </div>
+      <div class="bar-wrap">
+        <div class="bar" style="width:${barPct(p)}%;background:${barColor(p)}"></div>
+      </div>
+
+      <div class="stock-controls">
+        <div class="qty-input">
+          <button class="qty-btn" onclick="changeQty(${p.id},-1)">−</button>
+          <input class="qty-num" type="number" min="1" value="${qty}" id="qty-${p.id}" onchange="setQty(${p.id},this.value)" />
+          <button class="qty-btn" onclick="changeQty(${p.id},1)">+</button>
+        </div>
+        <button class="btn-ingreso" onclick="mover(${p.id},'ingreso')">↑ Ingreso</button>
+        <button class="btn-egreso" onclick="mover(${p.id},'egreso')">↓ Egreso</button>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+        <button style="flex:1;padding:7px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;color:var(--text)" onclick="openEditProd(${p.id})">✏️ Editar</button>
+        <button style="flex:1;padding:7px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface2);font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;color:var(--muted)" onclick="verMovs(${p.id})">📋 Historial</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function changeQty(id, delta) {
+  movQty[id] = Math.max(1, (movQty[id] || 1) + delta);
+  const el = document.getElementById('qty-' + id);
+  if (el) el.value = movQty[id];
+}
+function setQty(id, val) { movQty[id] = Math.max(1, Number(val) || 1); }
+
+// ── MOVER STOCK ───────────────────────────────────────────────────────
+function mover(id, tipo) {
+  const p = productos.find(x => x.id === id);
+  const qty = movQty[id] || 1;
+  if (tipo === 'egreso' && qty > p.stock) {
+    toast('⚠️ No hay suficiente stock'); return;
+  }
+
+  document.getElementById('mov-content').innerHTML = `
+    <div class="modal-title">${tipo==='ingreso'?'↑ Ingreso':'↓ Egreso'} — ${p.nombre}</div>
+    <div style="background:var(--surface2);border-radius:var(--radius);padding:12px;margin-bottom:16px;font-size:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--muted)">Cantidad</span><span style="font-weight:700;font-family:var(--mono)">${qty} unid.</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--muted)">Stock después</span><span style="font-weight:700;font-family:var(--mono)">${tipo==='ingreso'?p.stock+qty:p.stock-qty} unid.</span></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Motivo (opcional)</label>
+      <input class="form-input" id="mov-motivo" placeholder="${tipo==='ingreso'?'Ej: Compra a proveedor':'Ej: Entrega ruta 1, merma...'}" />
+    </div>
+    <button class="btn-save" style="background:${tipo==='ingreso'?'var(--green)':'var(--red)'}" onclick="confirmarMov(${id},'${tipo}',${qty})">Confirmar ${tipo==='ingreso'?'ingreso':'egreso'}</button>
+    <button class="btn-cancel" onclick="closeModal('modal-mov')">Cancelar</button>
+  `;
+  document.getElementById('modal-mov').classList.add('open');
+}
+
+function confirmarMov(id, tipo, qty) {
+  const p = productos.find(x => x.id === id);
+  const motivo = document.getElementById('mov-motivo').value.trim() || (tipo==='ingreso'?'Ingreso manual':'Egreso manual');
+  if (tipo === 'ingreso') p.stock += qty;
+  else p.stock = Math.max(0, p.stock - qty);
+
+  if (!p.movs) p.movs = [];
+  p.movs.unshift({
+    fecha: new Date().toLocaleDateString('es-AR'),
+    hora: new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'}),
+    tipo, qty, motivo, stockResultante: p.stock
+  });
+
+  movQty[id] = 1;
+  saveStock();
+  closeModal('modal-mov');
+  renderInventario();
+  toast(`✓ ${tipo==='ingreso'?'Ingreso':'Egreso'} de ${qty} ${p.nombre} registrado`);
+}
+
+// ── VER MOVS DE PRODUCTO ──────────────────────────────────────────────
+function verMovs(id) {
+  const p = productos.find(x => x.id === id);
+  const movs = (p.movs || []).slice(0, 20);
+  const html = movs.length === 0
+    ? '<div class="empty"><div class="empty-icon">📋</div><p>Sin movimientos</p></div>'
+    : movs.map(m => `
+      <div class="mov-item">
+        <div>
+          <div style="font-size:13px;font-weight:500">${m.motivo}</div>
+          <div class="mov-desc">${m.fecha} ${m.hora} · Quedaron ${m.stockResultante}</div>
+        </div>
+        <span class="${m.tipo==='ingreso'?'mov-plus':'mov-minus'}">${m.tipo==='ingreso'?'+':'-'}${m.qty}</span>
+      </div>`).join('');
+
+  document.getElementById('mov-content').innerHTML = `
+    <div class="modal-title">${p.icono} ${p.nombre}</div>
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <div style="flex:1;background:var(--surface2);border-radius:var(--radius);padding:10px;text-align:center">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Actual</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono)">${p.stock}</div>
+      </div>
+      <div style="flex:1;background:var(--surface2);border-radius:var(--radius);padding:10px;text-align:center">
+        <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Mínimo</div>
+        <div style="font-size:22px;font-weight:700;font-family:var(--mono)">${p.min}</div>
+      </div>
+    </div>
+    ${html}
+    <button class="btn-cancel" onclick="closeModal('modal-mov')" style="margin-top:12px">Cerrar</button>
+  `;
+  document.getElementById('modal-mov').classList.add('open');
+}
+
+// ── NUEVO / EDITAR PRODUCTO ───────────────────────────────────────────
+function renderIconGrid(sel) {
+  document.getElementById('icon-grid').innerHTML = ICONOS.map(ic =>
+    `<div class="icon-opt${ic===sel?' sel':''}" onclick="selIcon('${ic}',this)">${ic}</div>`
+  ).join('');
+}
+
+function selIcon(ic, el) {
+  iconoSel = ic;
+  document.querySelectorAll('.icon-opt').forEach(e => e.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function openNuevoProd() {
+  editProdId = null;
+  iconoSel = ICONOS[0];
+  document.getElementById('nuevo-title').textContent = 'Nuevo producto';
+  ['f-nombre'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-precio').value = '';
+  document.getElementById('f-costo').value = '';
+  document.getElementById('f-stock').value = 0;
+  document.getElementById('f-min').value = 10;
+  renderIconGrid(iconoSel);
+  document.getElementById('modal-nuevo').classList.add('open');
+}
+
+function openEditProd(id) {
+  const p = productos.find(x => x.id === id);
+  editProdId = id;
+  iconoSel = p.icono;
+  document.getElementById('nuevo-title').textContent = 'Editar producto';
+  document.getElementById('f-nombre').value  = p.nombre;
+  document.getElementById('f-precio').value  = p.precio;
+  document.getElementById('f-costo').value   = p.costo;
+  document.getElementById('f-stock').value   = p.stock;
+  document.getElementById('f-min').value     = p.min;
+  renderIconGrid(iconoSel);
+  document.getElementById('modal-nuevo').classList.add('open');
+}
+
+function guardarProducto() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  if (!nombre) { alert('Ingresá el nombre del producto'); return; }
+  const data = {
+    nombre,
+    precio: Number(document.getElementById('f-precio').value) || 0,
+    costo:  Number(document.getElementById('f-costo').value)  || 0,
+    stock:  Number(document.getElementById('f-stock').value)  || 0,
+    min:    Number(document.getElementById('f-min').value)    || 5,
+    icono:  iconoSel,
+  };
+  if (editProdId) {
+    const idx = productos.findIndex(p => p.id === editProdId);
+    productos[idx] = { ...productos[idx], ...data };
+    toast('✓ Producto actualizado');
+  } else {
+    productos.push({ id: nextProdId++, ...data, movs: [] });
+    toast('✓ Producto agregado');
+  }
+  saveStock();
+  closeModal('modal-nuevo');
+  renderInventario();
+}
+
+// ── HISTORIAL GLOBAL ──────────────────────────────────────────────────
+function renderHistorial() {
+  const hoy = new Date().toLocaleDateString('es-AR');
+  let allMovs = [];
+  productos.forEach(p => {
+    (p.movs || []).forEach(m => allMovs.push({ ...m, prodNombre: p.nombre, prodIcono: p.icono }));
+  });
+  allMovs.sort((a,b) => b.fecha.localeCompare(a.fecha) || b.hora.localeCompare(a.hora));
+
+  const hoyMovs = allMovs.filter(m => m.fecha === hoy);
+  const ingHoy = hoyMovs.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+m.qty,0);
+  const egHoy  = hoyMovs.filter(m=>m.tipo==='egreso').reduce((s,m)=>s+m.qty,0);
+  document.getElementById('h-ing').textContent = ingHoy;
+  document.getElementById('h-eg').textContent  = egHoy;
+
+  const list = document.getElementById('hist-list');
+  if (allMovs.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><p>Sin movimientos aún</p></div>';
+    return;
+  }
+  list.innerHTML = allMovs.slice(0,40).map(m => `
+    <div class="hist-card">
+      <div class="hist-top">
+        <span class="hist-prod">${m.prodIcono} ${m.prodNombre}</span>
+        <span class="${m.tipo==='ingreso'?'mov-plus':'mov-minus'}" style="font-size:16px">${m.tipo==='ingreso'?'+':'-'}${m.qty}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="hist-motivo">${m.motivo}</span>
+        <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">${m.fecha} ${m.hora}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeOnOverlay(e,id) { if(e.target.id===id) closeModal(id); }
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+renderInventario();
+</script>
+</body>
+</html>

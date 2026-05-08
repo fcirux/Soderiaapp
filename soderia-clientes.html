@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sodería — Clientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: #e2ded8;
+    --text: #1a1714;
+    --muted: #7a746c;
+    --accent: #2563eb;
+    --accent-soft: #dbeafe;
+    --green: #16a34a;
+    --green-soft: #dcfce7;
+    --red: #dc2626;
+    --red-soft: #fee2e2;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* LAYOUT */
+  .shell { display: flex; flex-direction: column; min-height: 100vh; max-width: 480px; margin: 0 auto; background: var(--bg); }
+
+  /* TOPBAR */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .topbar-icon { font-size: 22px; }
+  .topbar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .topbar-count { margin-left: auto; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 99px; font-family: var(--mono); }
+
+  /* SEARCH + ADD */
+  .toolbar {
+    padding: 12px 16px;
+    display: flex;
+    gap: 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .search-wrap { position: relative; flex: 1; }
+  .search-wrap input {
+    width: 100%;
+    padding: 9px 12px 9px 36px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    transition: border 0.15s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); background: var(--surface); }
+  .search-icon {
+    position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--muted); font-size: 15px; pointer-events: none;
+  }
+  .btn-add {
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    padding: 9px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: opacity 0.15s;
+  }
+  .btn-add:active { opacity: 0.85; }
+
+  /* FILTERS */
+  .filters {
+    padding: 10px 16px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .filter-btn.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+
+  /* ROUTE SECTIONS */
+  .route-label {
+    padding: 6px 16px 4px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  /* CLIENT CARD */
+  .client-list { padding: 0 16px 100px; display: flex; flex-direction: column; gap: 8px; }
+  .client-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    animation: slideIn 0.2s ease both;
+  }
+  .client-card:active { transform: scale(0.99); }
+  .client-card:hover { border-color: #c5bfb8; }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .client-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex-shrink: 0;
+    letter-spacing: 0.5px;
+  }
+  .client-info { flex: 1; min-width: 0; }
+  .client-name { font-size: 15px; font-weight: 600; letter-spacing: -0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .client-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .client-badge { flex-shrink: 0; }
+
+  .tag {
+    font-size: 11px; font-weight: 600; padding: 3px 8px;
+    border-radius: 99px; font-family: var(--mono);
+  }
+  .tag-green { background: var(--green-soft); color: var(--green); }
+  .tag-red { background: var(--red-soft); color: var(--red); }
+  .tag-amber { background: var(--amber-soft); color: var(--amber); }
+  .tag-blue { background: var(--accent-soft); color: var(--accent); }
+
+  .client-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+  }
+  .detail-item { }
+  .detail-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
+  .detail-value { font-size: 13px; font-weight: 500; margin-top: 1px; font-family: var(--mono); }
+
+  .client-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-action {
+    flex: 1;
+    padding: 7px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface2);
+    font-size: 12px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    color: var(--text);
+    transition: background 0.15s;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn-action:hover { background: var(--border); }
+  .btn-action.danger { color: var(--red); border-color: #fca5a5; background: var(--red-soft); }
+
+  /* EMPTY */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty p { font-size: 14px; }
+
+  /* MODAL OVERLAY */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 50;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    width: 100%;
+    max-width: 480px;
+    padding: 20px 20px 36px;
+    animation: slideUp 0.25s ease;
+    max-height: 92vh;
+    overflow-y: auto;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    margin: 0 auto 18px;
+  }
+  .modal-title { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; margin-bottom: 18px; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; display: block; }
+  .form-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface2);
+    color: var(--text);
+    outline: none;
+    transition: border 0.15s;
+  }
+  .form-input:focus { border-color: var(--accent); background: var(--surface); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn-save {
+    width: 100%;
+    padding: 12px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 6px;
+    transition: opacity 0.15s;
+  }
+  .btn-save:active { opacity: 0.85; }
+  .btn-cancel {
+    width: 100%;
+    padding: 11px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* DETAIL MODAL */
+  .detail-section { margin-bottom: 18px; }
+  .detail-section-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px; font-family: var(--mono); }
+  .detail-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-row span:first-child { color: var(--muted); }
+  .detail-row span:last-child { font-weight: 500; }
+
+  .historial-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .historial-item:last-child { border-bottom: none; }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--text); color: var(--bg);
+    padding: 10px 18px; border-radius: 99px;
+    font-size: 13px; font-weight: 500;
+    z-index: 100;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* COLORS FOR AVATARS */
+  .av-blue { background: #dbeafe; color: #1d4ed8; }
+  .av-green { background: #dcfce7; color: #15803d; }
+  .av-amber { background: #fef3c7; color: #b45309; }
+  .av-rose { background: #ffe4e6; color: #be123c; }
+  .av-purple { background: #ede9fe; color: #6d28d9; }
+  .av-teal { background: #ccfbf1; color: #0f766e; }
+
+  select.form-input { cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <span class="topbar-icon">💧</span>
+    <h1>Clientes</h1>
+    <span class="topbar-count" id="count-badge">0</span>
+  </div>
+
+  <!-- SEARCH + ADD -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="search" id="search-input" placeholder="Buscar por nombre o dirección..." oninput="renderList()" />
+    </div>
+    <button class="btn-add" onclick="openAddModal()">+ Nuevo</button>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <button class="filter-btn active" onclick="setFilter('todos', this)">Todos</button>
+    <button class="filter-btn" onclick="setFilter('Ruta 1', this)">Ruta 1</button>
+    <button class="filter-btn" onclick="setFilter('Ruta 2', this)">Ruta 2</button>
+    <button class="filter-btn" onclick="setFilter('Ruta 3', this)">Ruta 3</button>
+    <button class="filter-btn" onclick="setFilter('deuda', this)">Con deuda</button>
+    <button class="filter-btn" onclick="setFilter('al-dia', this)">Al día</button>
+  </div>
+
+  <!-- LIST -->
+  <div class="client-list" id="client-list"></div>
+
+</div>
+
+<!-- MODAL: AGREGAR/EDITAR -->
+<div class="overlay" id="modal-add" onclick="closeOnOverlay(event,'modal-add')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">Nuevo cliente</div>
+
+    <div class="form-group">
+      <label class="form-label">Nombre completo</label>
+      <input class="form-input" id="f-nombre" type="text" placeholder="Ej: Juan García" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Teléfono</label>
+        <input class="form-input" id="f-tel" type="tel" placeholder="351 000-0000" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Ruta</label>
+        <select class="form-input" id="f-ruta">
+          <option value="Ruta 1">Ruta 1</option>
+          <option value="Ruta 2">Ruta 2</option>
+          <option value="Ruta 3">Ruta 3</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Dirección</label>
+      <input class="form-input" id="f-dir" type="text" placeholder="Ej: San Martín 450" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Días de entrega</label>
+        <input class="form-input" id="f-dias" type="text" placeholder="Lun, Mié, Vie" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bidones/semana</label>
+        <input class="form-input" id="f-bidones" type="number" min="1" value="2" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Deuda inicial ($)</label>
+      <input class="form-input" id="f-deuda" type="number" min="0" value="0" placeholder="0" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notas</label>
+      <input class="form-input" id="f-notas" type="text" placeholder="Ej: Portón azul, timbre roto..." />
+    </div>
+
+    <button class="btn-save" onclick="saveCliente()">Guardar cliente</button>
+    <button class="btn-cancel" onclick="closeModal('modal-add')">Cancelar</button>
+  </div>
+</div>
+
+<!-- MODAL: DETALLE CLIENTE -->
+<div class="overlay" id="modal-detail" onclick="closeOnOverlay(event,'modal-detail')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATOS INICIALES ──────────────────────────────────────────────────
+const COLORS = ['av-blue','av-green','av-amber','av-rose','av-purple','av-teal'];
+
+let clientes = JSON.parse(localStorage.getItem('soderia_clientes') || 'null') || [
+  { id:1, nombre:'María González', tel:'351 412-3344', ruta:'Ruta 1', dir:'Belgrano 1240', dias:'Lun, Mié, Vie', bidones:3, deuda:2400, notas:'Timbre no funciona, golpear puerta', historial:[ {fecha:'06/05/25', desc:'3 bidones', monto:7800, tipo:'venta'}, {fecha:'30/04/25', desc:'Cobro deuda parcial', monto:-1200, tipo:'cobro'} ], color:'av-rose' },
+  { id:2, nombre:'Roberto Díaz', tel:'351 555-8822', ruta:'Ruta 2', dir:'San Martín 450', dias:'Mar, Jue', bidones:5, deuda:0, notas:'', historial:[ {fecha:'07/05/25', desc:'5 bidones', monto:13000, tipo:'venta'}, {fecha:'07/05/25', desc:'Pago total', monto:-13000, tipo:'cobro'} ], color:'av-green' },
+  { id:3, nombre:'Laura Peralta', tel:'3546 40-2211', ruta:'Ruta 1', dir:'Córdoba 88', dias:'Lun, Jue', bidones:2, deuda:5100, notas:'Paga los viernes', historial:[ {fecha:'05/05/25', desc:'2 bidones', monto:5200, tipo:'venta'} ], color:'av-purple' },
+  { id:4, nombre:'Jorge Fernández', tel:'351 700-4400', ruta:'Ruta 3', dir:'Rivadavia 220', dias:'Vie', bidones:2, deuda:0, notas:'Empresa, pide factura', historial:[ {fecha:'07/05/25', desc:'2 garrafas 10kg', monto:8400, tipo:'venta'}, {fecha:'07/05/25', desc:'Transferencia', monto:-8400, tipo:'cobro'} ], color:'av-teal' },
+  { id:5, nombre:'Claudia Aguirre', tel:'3543 15-9988', ruta:'Ruta 2', dir:'Mitre 670', dias:'Lun, Mié', bidones:3, deuda:1800, notas:'', historial:[ {fecha:'04/05/25', desc:'3 bidones', monto:7800, tipo:'venta'} ], color:'av-amber' },
+];
+
+let nextId = Math.max(...clientes.map(c => c.id)) + 1;
+let activeFilter = 'todos';
+let editingId = null;
+
+function save() { localStorage.setItem('soderia_clientes', JSON.stringify(clientes)); }
+
+// ── INICIALES ────────────────────────────────────────────────────────
+function initials(nombre) {
+  const parts = nombre.trim().split(' ');
+  return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : nombre.substring(0,2).toUpperCase();
+}
+
+// ── FILTROS ──────────────────────────────────────────────────────────
+function setFilter(f, btn) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList();
+}
+
+function applyFilter(list) {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  return list.filter(c => {
+    const matchQ = c.nombre.toLowerCase().includes(q) || c.dir.toLowerCase().includes(q);
+    if (!matchQ) return false;
+    if (activeFilter === 'todos') return true;
+    if (activeFilter === 'deuda') return c.deuda > 0;
+    if (activeFilter === 'al-dia') return c.deuda === 0;
+    return c.ruta === activeFilter;
+  });
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────
+function renderList() {
+  const filtered = applyFilter(clientes);
+  const container = document.getElementById('client-list');
+  document.getElementById('count-badge').textContent = clientes.length;
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty"><div class="empty-icon">🔍</div><p>No se encontraron clientes</p></div>`;
+    return;
+  }
+
+  // Agrupar por ruta
+  const grupos = {};
+  filtered.forEach(c => {
+    if (!grupos[c.ruta]) grupos[c.ruta] = [];
+    grupos[c.ruta].push(c);
+  });
+
+  let html = '';
+  Object.keys(grupos).sort().forEach(ruta => {
+    html += `<div class="route-label">${ruta} · ${grupos[ruta].length} cliente${grupos[ruta].length>1?'s':''}</div>`;
+    grupos[ruta].forEach((c, i) => {
+      const deudaTag = c.deuda > 0
+        ? `<span class="tag tag-red">$${c.deuda.toLocaleString('es-AR')}</span>`
+        : `<span class="tag tag-green">Al día</span>`;
+      html += `
+        <div class="client-card" onclick="openDetail(${c.id})" style="animation-delay:${i*0.04}s">
+          <div class="client-top">
+            <div class="avatar ${c.color}">${initials(c.nombre)}</div>
+            <div class="client-info">
+              <div class="client-name">${c.nombre}</div>
+              <div class="client-sub">📍 ${c.dir}</div>
+            </div>
+            <div class="client-badge">${deudaTag}</div>
+          </div>
+          <div class="client-details">
+            <div class="detail-item">
+              <div class="detail-label">Días</div>
+              <div class="detail-value" style="font-size:12px;font-family:inherit">${c.dias}</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Bidones</div>
+              <div class="detail-value">${c.bidones}/sem</div>
+            </div>
+            <div class="detail-item">
+              <div class="detail-label">Tel</div>
+              <div class="detail-value" style="font-size:11px">${c.tel}</div>
+            </div>
+          </div>
+        </div>`;
+    });
+  });
+
+  container.innerHTML = html;
+}
+
+// ── DETALLE ──────────────────────────────────────────────────────────
+function openDetail(id) {
+  const c = clientes.find(x => x.id === id);
+  if (!c) return;
+
+  const deudaColor = c.deuda > 0 ? 'var(--red)' : 'var(--green)';
+  const histHtml = c.historial.slice().reverse().map(h => `
+    <div class="historial-item">
+      <div>
+        <div style="font-weight:500">${h.desc}</div>
+        <div style="font-size:11px;color:var(--muted)">${h.fecha}</div>
+      </div>
+      <div style="font-weight:600;color:${h.tipo==='cobro'?'var(--green)':'var(--text)'}">
+        ${h.tipo==='cobro'?'−':'+'} $${Math.abs(h.monto).toLocaleString('es-AR')}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('detail-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+      <div class="avatar ${c.color}" style="width:50px;height:50px;font-size:16px">${initials(c.nombre)}</div>
+      <div>
+        <div style="font-size:19px;font-weight:700;letter-spacing:-0.3px">${c.nombre}</div>
+        <div style="font-size:13px;color:var(--muted)">${c.ruta} · ${c.dias}</div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Datos de contacto</div>
+      <div class="detail-row"><span>Teléfono</span><span>${c.tel}</span></div>
+      <div class="detail-row"><span>Dirección</span><span>${c.dir}</span></div>
+      ${c.notas ? `<div class="detail-row"><span>Notas</span><span style="text-align:right;max-width:60%">${c.notas}</span></div>` : ''}
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Pedido habitual</div>
+      <div class="detail-row"><span>Bidones por semana</span><span>${c.bidones}</span></div>
+      <div class="detail-row"><span>Días de entrega</span><span>${c.dias}</span></div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Estado de cuenta</div>
+      <div class="detail-row">
+        <span>Saldo</span>
+        <span style="font-size:18px;font-weight:700;color:${deudaColor}">${c.deuda > 0 ? 'Debe $'+c.deuda.toLocaleString('es-AR') : '✓ Al día'}</span>
+      </div>
+      ${c.deuda > 0 ? `<button class="btn-save" style="margin-top:10px" onclick="cobrarDeuda(${c.id})">Registrar cobro</button>` : ''}
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Historial reciente</div>
+      ${histHtml || '<div style="color:var(--muted);font-size:13px">Sin movimientos</div>'}
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn-action" style="flex:2" onclick="openEditModal(${c.id})">✏️ Editar</button>
+      <button class="btn-action danger" style="flex:1" onclick="deleteCliente(${c.id})">Eliminar</button>
+    </div>
+    <button class="btn-cancel" onclick="closeModal('modal-detail')">Cerrar</button>
+  `;
+  document.getElementById('modal-detail').classList.add('open');
+}
+
+// ── COBRO ────────────────────────────────────────────────────────────
+function cobrarDeuda(id) {
+  const c = clientes.find(x => x.id === id);
+  const monto = prompt(`Cobro para ${c.nombre}\nDeuda actual: $${c.deuda.toLocaleString('es-AR')}\n\nIngresá el monto cobrado:`);
+  if (!monto || isNaN(monto) || Number(monto) <= 0) return;
+  const m = Math.min(Number(monto), c.deuda);
+  c.deuda = Math.max(0, c.deuda - m);
+  const hoy = new Date();
+  c.historial.push({ fecha: hoy.toLocaleDateString('es-AR'), desc: 'Cobro de deuda', monto: -m, tipo: 'cobro' });
+  save();
+  closeModal('modal-detail');
+  renderList();
+  toast(`✓ Cobro de $${m.toLocaleString('es-AR')} registrado`);
+}
+
+// ── ADD / EDIT ────────────────────────────────────────────────────────
+function openAddModal() {
+  editingId = null;
+  document.getElementById('modal-title').textContent = 'Nuevo cliente';
+  ['f-nombre','f-tel','f-dir','f-dias','f-notas'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-ruta').value = 'Ruta 1';
+  document.getElementById('f-bidones').value = 2;
+  document.getElementById('f-deuda').value = 0;
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function openEditModal(id) {
+  const c = clientes.find(x => x.id === id);
+  editingId = id;
+  document.getElementById('modal-title').textContent = 'Editar cliente';
+  document.getElementById('f-nombre').value = c.nombre;
+  document.getElementById('f-tel').value = c.tel;
+  document.getElementById('f-ruta').value = c.ruta;
+  document.getElementById('f-dir').value = c.dir;
+  document.getElementById('f-dias').value = c.dias;
+  document.getElementById('f-bidones').value = c.bidones;
+  document.getElementById('f-deuda').value = c.deuda;
+  document.getElementById('f-notas').value = c.notas;
+  closeModal('modal-detail');
+  document.getElementById('modal-add').classList.add('open');
+}
+
+function saveCliente() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  if (!nombre) { alert('Ingresá el nombre del cliente'); return; }
+  const data = {
+    nombre,
+    tel: document.getElementById('f-tel').value.trim(),
+    ruta: document.getElementById('f-ruta').value,
+    dir: document.getElementById('f-dir').value.trim(),
+    dias: document.getElementById('f-dias').value.trim(),
+    bidones: Number(document.getElementById('f-bidones').value) || 1,
+    deuda: Number(document.getElementById('f-deuda').value) || 0,
+    notas: document.getElementById('f-notas').value.trim(),
+  };
+
+  if (editingId) {
+    const idx = clientes.findIndex(c => c.id === editingId);
+    clientes[idx] = { ...clientes[idx], ...data };
+    toast('✓ Cliente actualizado');
+  } else {
+    const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+    clientes.push({ id: nextId++, ...data, historial: [], color });
+    toast('✓ Cliente agregado');
+  }
+
+  save();
+  closeModal('modal-add');
+  renderList();
+}
+
+function deleteCliente(id) {
+  if (!confirm('¿Eliminar este cliente? Esta acción no se puede deshacer.')) return;
+  clientes = clientes.filter(c => c.id !== id);
+  save();
+  closeModal('modal-detail');
+  renderList();
+  toast('Cliente eliminado');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeOnOverlay(e, id) { if (e.target.id === id) closeModal(id); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────
+renderList();
+</script>
+</body>
+</html>
